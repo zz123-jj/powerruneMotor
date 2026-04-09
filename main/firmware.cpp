@@ -5,7 +5,6 @@
  * @date 2024-02-25
  */
 #include "firmware.h"
-#include "esp_log_buffer.h"
 
 // LOG TAG
 static const char *TAG_FIRMWARE = "Firmware";

@@ -657,7 +657,7 @@ esp_err_t ESPNowProtocol::send_ACK(uint16_t packet_tx_id, uint8_t *dest_mac, Pac
     return ESP_OK;
 }
 
-void ESPNowProtocol::tx_callback(const esp_now_send_info_t *tx_info, esp_now_send_status_t status)
+void ESPNowProtocol::tx_callback(const uint8_t *mac_addr, esp_now_send_status_t status)
 {
     if (status == ESP_NOW_SEND_SUCCESS)
     {
@@ -667,13 +667,13 @@ void ESPNowProtocol::tx_callback(const esp_now_send_info_t *tx_info, esp_now_sen
     else
     {
         xEventGroupSetBitsFromISR(send_state, SEND_FAIL_BIT, &xHigherPriorityTaskWoken);
-        if (tx_info != NULL && tx_info->des_addr != NULL)
+        if (mac_addr != NULL)
         {
-            ESP_LOGE(TAG_MESSAGER, "Sending data to " MACSTR " failed", MAC2STR(tx_info->des_addr));
+            ESP_LOGE(TAG_MESSAGER, "Sending data to " MACSTR " failed", MAC2STR(mac_addr));
         }
         else
         {
-            ESP_LOGE(TAG_MESSAGER, "Sending data failed, tx_info is null");
+            ESP_LOGE(TAG_MESSAGER, "Sending data failed, mac_addr is null");
         }
     }
 }

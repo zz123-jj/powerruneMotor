@@ -55,10 +55,24 @@ static void PRM_event_handler(void *handler_args, esp_event_base_t event_base, i
     {
         struct PRM_START_EVENT_DATA *start_data = (struct PRM_START_EVENT_DATA *)event_data;
         ESP_LOGI(TAG, "Starting motor with mode: %d, clockwise: %d", start_data->mode, start_data->clockwise);
+        bool retried_after_unlock = false;
         if (start_data->mode == PRA_RUNE_SMALL_MODE)
         {
             // set speed to 1140 in rpm
             err = motor_3508->set_speed(CONFIG_DEFAULT_MOTOR_ID, start_data->clockwise ? 1140 : -1140);
+            if (err == ESP_ERR_NOT_SUPPORTED)
+            {
+                esp_err_t unlock_err = motor_3508->unlock_motor(CONFIG_DEFAULT_MOTOR_ID);
+                if (unlock_err == ESP_OK)
+                {
+                    retried_after_unlock = true;
+                    err = motor_3508->set_speed(CONFIG_DEFAULT_MOTOR_ID, start_data->clockwise ? 1140 : -1140);
+                }
+                else
+                {
+                    err = unlock_err;
+                }
+            }
         }
         else if (start_data->mode == PRA_RUNE_BIG_MODE)
         {
@@ -71,11 +85,26 @@ static void PRM_event_handler(void *handler_args, esp_event_base_t event_base, i
             }
             // set motor status to MOTOR_TRACE_SIN_PENDING
             err = motor_3508->set_speed(CONFIG_DEFAULT_MOTOR_ID, start_data->amplitude, start_data->omega, start_data->offset);
+            if (err == ESP_ERR_NOT_SUPPORTED)
+            {
+                esp_err_t unlock_err = motor_3508->unlock_motor(CONFIG_DEFAULT_MOTOR_ID);
+                if (unlock_err == ESP_OK)
+                {
+                    retried_after_unlock = true;
+                    err = motor_3508->set_speed(CONFIG_DEFAULT_MOTOR_ID, start_data->amplitude, start_data->omega, start_data->offset);
+                }
+                else
+                {
+                    err = unlock_err;
+                }
+            }
         }
         else
         {
             err = ESP_ERR_INVALID_ARG;
         };
+        if (retried_after_unlock)
+            ESP_LOGW(TAG, "PRM_START_EVENT retried after auto unlock");
         PRM_START_DONE_EVENT_DATA start_done_data = {
             .status = err,
             .mode = start_data->mode,
